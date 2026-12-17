@@ -168,7 +168,7 @@ main{max-width:920px;margin:0 0 0 250px;padding:40px 48px}
         <input id="u-file" type="file" accept=".html,.htm,text/html" required>
       </label>
       <small class="err" id="u-file-err"></small>
-      <button type="submit" class="btn" id="u-btn">Submit</button>
+      <button type="submit" class="btn" id="u-btn" disabled>Uploads paused</button>
       <p class="msg" id="u-msg" role="status"></p>
     </form>
   </section>
@@ -417,6 +417,9 @@ function saveSubmissions(list) {
 }
 $("upload-form").addEventListener("submit", async e => {
   e.preventDefault();
+  $("u-msg").textContent = "File uploads are currently turned off. Please contact me through Stay Connected.";
+  $("u-msg").className = "msg bad";
+  return;
   const msg = $("u-msg");
   msg.textContent = "";
   msg.className = "msg";
@@ -465,6 +468,12 @@ function renderSubmissions() {
   const box = $("subs");
   box.textContent = "";
   const list = loadSubmissions();
+  const clear = el("button", "btn ghost", "Delete all stored uploads (cannot be undone)");
+  clear.addEventListener("click", () => {
+    try { localStorage.removeItem(STORE_KEY); } catch { /* nothing stored */ }
+    renderSubmissions();
+  });
+  box.appendChild(clear);
   if (!list.length) return box.appendChild(el("p", "muted", "No submissions yet."));
   list.forEach(s => {
     const row = el("div", "sub");

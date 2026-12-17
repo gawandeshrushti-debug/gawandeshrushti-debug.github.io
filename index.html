@@ -334,14 +334,14 @@ function readLocks() {
   try { return JSON.parse(localStorage.getItem(LOCK_KEY) || "{}"); }
   catch { return memLocks; }
 }
-function getLock(email) { return readLocks()[email] || { fails: 0, until: 0 }; }
-function setLock(email, rec) {
-  memLocks[email] = rec;
+function getLock() { return readLocks().device || { fails: 0, until: 0 }; }
+function setLock(_, rec) {
+  memLocks.device = rec;
   try {
     const all = readLocks();
-    all[email] = rec;
+    all.device = rec;
     localStorage.setItem(LOCK_KEY, JSON.stringify(all));
-  } catch { /* memory copy still applies */ }
+  } catch { /* memory copy still applies until refresh */ }
 }
 function formatRemaining(ms) {
   const s = Math.ceil(ms / 1000);
@@ -685,6 +685,7 @@ renderConnect();
 updateNav();
 window.addEventListener("hashchange", route);
 route();
+if (getLock().until > Date.now()) startLockCountdown();
 </script>
 </body>
 </html>

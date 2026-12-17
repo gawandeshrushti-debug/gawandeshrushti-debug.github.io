@@ -52,6 +52,15 @@ small.err{display:block;color:var(--danger);min-height:1.1em;margin-top:4px;font
 .sub small{color:var(--muted)}
 @media (max-width:760px){header.top{padding:14px 20px}main{padding:20px}.hero{grid-template-columns:1fr;padding-top:32px}.hero svg{justify-self:center}}
 body.locked .locked-hide{display:none!important}
+header.top{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:28px;position:fixed;top:0;left:0;bottom:0;width:250px;padding:32px 24px;border-bottom:0;border-right:1px solid var(--border);overflow-y:auto;z-index:10}
+header.top strong{font-size:1.3rem}
+nav{flex-direction:column;gap:4px}
+nav a{padding:10px 14px;border-radius:6px;opacity:.85;border-left:3px solid transparent}
+nav a:hover,nav a[aria-current="page"]{background:rgba(20,201,167,.08);border-left-color:var(--accent);opacity:1}
+main{max-width:920px;margin:0 0 0 250px;padding:40px 48px}
+.hero{grid-template-columns:1fr}
+.hero svg{justify-self:start;max-width:380px}
+@media (max-width:900px){header.top{position:static;width:auto;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;border-right:0;border-bottom:1px solid var(--border);padding:14px 20px}nav{flex-direction:row;flex-wrap:wrap;gap:4px 18px}nav a{border-left:0;padding:4px 0}main{margin:0;padding:20px}}
 </style>
 </head>
 <body class="locked">
@@ -226,7 +235,14 @@ const CONFIG = {
 };
 
 /* ===== Settings ===== */
-const DEMO = { username: "shrushti", password: "hack@123" };
+const OWNER_HASH = "5fdbf86f6b7fa7c61239bed76aad5168e196af1358b2e09fe223ae53a045efe0";
+async function isOwner(user, pass) {
+  try {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(user + ":" + pass));
+    const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    return hex === OWNER_HASH;
+  } catch { return false; }
+}
 const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
 const MAX_FILE_BYTES = 1024 * 1024;
 const MAX_ATTEMPTS = 3;
@@ -351,7 +367,7 @@ function startLockCountdown(email) {
   tick();
   lockTimer = setInterval(tick, 1000);
 }
-$("login-form").addEventListener("submit", e => {
+$("login-form").addEventListener("submit", async e => {
   e.preventDefault();
   $("l-msg").textContent = "";
   $("l-msg").className = "msg";
@@ -366,7 +382,7 @@ $("login-form").addEventListener("submit", e => {
   if (rec.until > Date.now()) return startLockCountdown(user.value);
   if (rec.until) rec = { fails: 0, until: 0 };
 
-  if (user.value === DEMO.username && pass === DEMO.password) {
+  if (await isOwner(user.value, pass)) {
     setLock(user.value, { fails: 0, until: 0 });
     loggedIn = true;
     $("l-pass").value = "";
